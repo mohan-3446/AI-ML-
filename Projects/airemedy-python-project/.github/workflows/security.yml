@@ -1,0 +1,24 @@
+name: Security
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Python package
+        run: python -m pip install ".[test]"
+      - name: Python tests
+        run: python -m pytest -q tests
+      - name: Python compile check
+        run: python -m compileall -q src
+
