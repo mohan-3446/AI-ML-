@@ -1,0 +1,10 @@
+.airemedy/
+.env
+*.log
+.DS_Store
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
