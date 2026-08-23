@@ -1,0 +1,28 @@
+# VisDrone dataset config (Ultralytics format)
+# Ultralytics will auto-download the dataset the first time this file
+# is used, via its built-in VisDrone downloader script.
+# Reference: https://github.com/VisDrone/VisDrone-Dataset
+
+path: ../datasets/VisDrone  # dataset root dir (auto-created on download)
+train: VisDrone2019-DET-train/images
+val: VisDrone2019-DET-val/images
+test: VisDrone2019-DET-test-dev/images
+
+# Classes
+names:
+  0: pedestrian
+  1: people
+  2: bicycle
+  3: car
+  4: van
+  5: truck
+  6: tricycle
+  7: awning-tricycle
+  8: bus
+  9: motor
+
+# Download script: Ultralytics ships a VisDrone.yaml with a `download:`
+# section that fetches and converts annotations automatically. If you
+# want that behavior here instead of manual setup, replace this file
+# with `pip show ultralytics` -> cfg/datasets/VisDrone.yaml as a base
+# and adjust `path` above to match your local layout.

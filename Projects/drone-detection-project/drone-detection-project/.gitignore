@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+datasets/
+outputs/train*/
+outputs/predictions/
+*.onnx
+*.pt
+.ipynb_checkpoints/
