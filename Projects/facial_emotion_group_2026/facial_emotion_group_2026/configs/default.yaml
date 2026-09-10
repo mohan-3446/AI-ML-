@@ -1,0 +1,30 @@
+seed: 42
+image_size: 48
+channels: 1
+num_classes: 7
+classes:
+  - Angry
+  - Disgust
+  - Fear
+  - Happy
+  - Neutral
+  - Sad
+  - Surprise
+validation_split: 0.15
+batch_size: 64
+epochs: 30
+learning_rate: 0.001
+min_delta: 0.001
+patience: 7
+augment:
+  rotation: 12
+  width_shift: 0.10
+  height_shift: 0.10
+  zoom: 0.10
+  horizontal_flip: true
+inference:
+  face_scale_factor: 1.10
+  min_neighbors: 5
+  min_face_size: 30
+  confidence_threshold: 0.25
+  n_clusters_max: 3

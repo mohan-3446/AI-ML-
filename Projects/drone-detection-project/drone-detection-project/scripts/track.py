@@ -18,6 +18,8 @@ def parse_args():
     parser.add_argument("--source", type=str, required=True)
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--imgsz", type=int, default=640)
+    parser.add_argument("--device", type=str, default="cpu",
+                        help="Inference device, e.g. 'cpu' or '0' for first GPU")
     parser.add_argument("--tracker", type=str, default="bytetrack.yaml",
                          help="'bytetrack.yaml' or 'botsort.yaml'")
     parser.add_argument("--out", type=str,
@@ -27,6 +29,12 @@ def parse_args():
 
 def main():
     args = parse_args()
+    if not Path(args.weights).is_file():
+        raise FileNotFoundError(f"Weights not found: {args.weights}")
+    if not Path(args.source).is_file():
+        raise FileNotFoundError(f"Video source not found: {args.source}")
+    if args.imgsz <= 0 or not 0 <= args.conf <= 1:
+        raise ValueError("imgsz must be positive and conf must be between 0 and 1")
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
 
     model = YOLO(args.weights)
@@ -37,6 +45,7 @@ def main():
         source=args.source,
         conf=args.conf,
         imgsz=args.imgsz,
+        device=args.device,
         tracker=args.tracker,
         persist=True,
         stream=True,
@@ -56,6 +65,8 @@ def main():
             fps = cap.get(cv2.CAP_PROP_FPS) or 25
             cap.release()
             writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+            if not writer.isOpened():
+                raise IOError(f"Could not open output video: {args.out}")
 
         writer.write(annotated)
         frame_count += 1

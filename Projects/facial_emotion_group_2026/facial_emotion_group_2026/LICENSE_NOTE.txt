@@ -1,0 +1,1 @@
+This repository contains code created for the project. FER2013 is an external dataset and retains its own terms/licensing. Review the dataset provider's current terms before redistribution or commercial use.

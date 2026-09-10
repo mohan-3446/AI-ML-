@@ -13,7 +13,8 @@ from ultralytics import YOLO
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Train YOLOv8 on VisDrone")
-    parser.add_argument("--model", type=str, default="yolov8n.pt",
+    parser.add_argument("--model", type=str,
+                         default=str(Path(__file__).parent.parent / "yolov8n.pt"),
                          help="Base model to fine-tune (n/s/m/l/x sizes available)")
     parser.add_argument("--data", type=str,
                          default=str(Path(__file__).parent.parent / "configs" / "visdrone.yaml"),
@@ -22,8 +23,10 @@ def parse_args():
     parser.add_argument("--imgsz", type=int, default=640,
                          help="Input image size. Try 960/1280 for better small-object recall.")
     parser.add_argument("--batch", type=int, default=16)
-    parser.add_argument("--device", type=str, default="0",
-                         help="'0' for first GPU, 'cpu' for CPU-only")
+    parser.add_argument("--device", type=str, default="cpu",
+                         help="Inference device, e.g. 'cpu' or '0' for first GPU")
+    parser.add_argument("--workers", type=int, default=0,
+                         help="Data-loader workers; 0 is reliable on Windows/CPU")
     parser.add_argument("--project", type=str,
                          default=str(Path(__file__).parent.parent / "outputs"))
     parser.add_argument("--name", type=str, default="train")
@@ -35,6 +38,13 @@ def parse_args():
 def main():
     args = parse_args()
 
+    if args.epochs <= 0 or args.imgsz <= 0 or args.batch <= 0:
+        raise ValueError("epochs, imgsz, and batch must be positive")
+    if args.workers < 0:
+        raise ValueError("workers must be zero or greater")
+    if not Path(args.data).is_file():
+        raise FileNotFoundError(f"Dataset YAML not found: {args.data}")
+
     model = YOLO(args.model)
 
     model.train(
@@ -43,6 +53,7 @@ def main():
         imgsz=args.imgsz,
         batch=args.batch,
         device=args.device,
+        workers=args.workers,
         project=args.project,
         name=args.name,
         patience=args.patience,

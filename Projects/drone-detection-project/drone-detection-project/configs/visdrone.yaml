@@ -1,12 +1,11 @@
-# VisDrone dataset config (Ultralytics format)
-# Ultralytics will auto-download the dataset the first time this file
-# is used, via its built-in VisDrone downloader script.
-# Reference: https://github.com/VisDrone/VisDrone-Dataset
+# VisDrone2019-DET dataset: https://github.com/VisDrone/VisDrone-Dataset
+# The download block fetches the public train, validation, and test-dev splits
+# and converts their annotations to YOLO format on first use.
 
-path: ../datasets/VisDrone  # dataset root dir (auto-created on download)
-train: VisDrone2019-DET-train/images
-val: VisDrone2019-DET-val/images
-test: VisDrone2019-DET-test-dev/images
+path: ../datasets/VisDrone
+train: images/train
+val: images/val
+test: images/test
 
 # Classes
 names:
@@ -21,8 +20,57 @@ names:
   8: bus
   9: motor
 
-# Download script: Ultralytics ships a VisDrone.yaml with a `download:`
-# section that fetches and converts annotations automatically. If you
-# want that behavior here instead of manual setup, replace this file
-# with `pip show ultralytics` -> cfg/datasets/VisDrone.yaml as a base
-# and adjust `path` above to match your local layout.
+# Download and conversion script adapted from the official Ultralytics config.
+download: |
+  import shutil
+  from pathlib import Path
+
+  from PIL import Image
+  from ultralytics.utils import ASSETS_URL, TQDM
+  from ultralytics.utils.downloads import download
+
+  def visdrone2yolo(root, split, source_name):
+    source_dir = root / source_name
+    images_dir = root / "images" / split
+    labels_dir = root / "labels" / split
+    images_dir.mkdir(parents=True, exist_ok=True)
+    labels_dir.mkdir(parents=True, exist_ok=True)
+
+    for image_path in (source_dir / "images").glob("*.jpg"):
+      image_path.rename(images_dir / image_path.name)
+
+    for annotation_path in TQDM(
+      (source_dir / "annotations").glob("*.txt"),
+      desc=f"Converting {split}",
+    ):
+      image_path = images_dir / annotation_path.with_suffix(".jpg").name
+      width, height = Image.open(image_path).size
+      lines = []
+      with annotation_path.open(encoding="utf-8") as file:
+        for row in (line.split(",") for line in file.read().strip().splitlines()):
+          if row[4] == "0":
+            continue
+          x, y, box_width, box_height = map(int, row[:4])
+          class_id = int(row[5]) - 1
+          x_center = (x + box_width / 2) / width
+          y_center = (y + box_height / 2) / height
+          lines.append(
+            f"{class_id} {x_center:.6f} {y_center:.6f} "
+            f"{box_width / width:.6f} {box_height / height:.6f}\n"
+          )
+      (labels_dir / annotation_path.name).write_text("".join(lines), encoding="utf-8")
+
+  root = Path(yaml["path"])
+  urls = [
+    f"{ASSETS_URL}/VisDrone2019-DET-train.zip",
+    f"{ASSETS_URL}/VisDrone2019-DET-val.zip",
+    f"{ASSETS_URL}/VisDrone2019-DET-test-dev.zip",
+  ]
+  download(urls, dir=root, threads=4)
+  for source_name, split in {
+    "VisDrone2019-DET-train": "train",
+    "VisDrone2019-DET-val": "val",
+    "VisDrone2019-DET-test-dev": "test",
+  }.items():
+    visdrone2yolo(root, split, source_name)
+    shutil.rmtree(root / source_name)

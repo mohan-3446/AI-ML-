@@ -18,14 +18,22 @@ def parse_args():
                          default=str(Path(__file__).parent.parent / "configs" / "visdrone.yaml"))
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--split", type=str, default="val", choices=["val", "test"])
+    parser.add_argument("--device", type=str, default="cpu",
+                        help="Inference device, e.g. 'cpu' or '0' for first GPU")
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
+    if not Path(args.weights).is_file():
+        raise FileNotFoundError(f"Weights not found: {args.weights}")
+    if not Path(args.data).is_file():
+        raise FileNotFoundError(f"Dataset YAML not found: {args.data}")
+    if args.imgsz <= 0:
+        raise ValueError("imgsz must be positive")
     model = YOLO(args.weights)
 
-    metrics = model.val(data=args.data, imgsz=args.imgsz, split=args.split)
+    metrics = model.val(data=args.data, imgsz=args.imgsz, split=args.split, device=args.device)
 
     print("\n=== Overall metrics ===")
     print(f"mAP50:      {metrics.box.map50:.4f}")
